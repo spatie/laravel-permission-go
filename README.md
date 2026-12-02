@@ -1,14 +1,14 @@
-# {{description}}
+# Associate users with roles and permissions in Laravel Go applications
 
-[![Latest version](https://img.shields.io/github/v/release/{{owner}}/{{repository}}?style=flat-square)](https://github.com/{{owner}}/{{repository}}/releases)
-[![Tests](https://img.shields.io/github/actions/workflow/status/{{owner}}/{{repository}}/ci.yml?branch=main&style=flat-square)](https://github.com/{{owner}}/{{repository}}/actions/workflows/ci.yml)
-[![Go Reference](https://pkg.go.dev/badge/github.com/{{owner}}/{{repository}}.svg)](https://pkg.go.dev/github.com/{{owner}}/{{repository}})
+[![Latest version](https://img.shields.io/github/v/release/spatie/laravel-permission-go?style=flat-square)](https://github.com/spatie/laravel-permission-go/releases)
+[![Tests](https://img.shields.io/github/actions/workflow/status/spatie/laravel-permission-go/ci.yml?branch=main&style=flat-square)](https://github.com/spatie/laravel-permission-go/actions/workflows/ci.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/spatie/laravel-permission-go.svg)](https://pkg.go.dev/github.com/spatie/laravel-permission-go)
 
-{{description}}
+Manage roles and permissions in your database. Assign permissions directly or through roles, with guard namespaces, team scopes, middleware and typed policies.
 
 ## Support us
 
-[<img src="https://spatie.be/github-ad-image/{{repository}}.jpg" alt="Support Spatie's open source work" width="419px" />](https://spatie.be/github-ad-click/{{repository}})
+[<img src="https://spatie.be/github-ad-image/laravel-permission-go.jpg" alt="Support Spatie's open source work" width="419px" />](https://spatie.be/github-ad-click/laravel-permission-go)
 
 We invest a lot of resources into creating [best in class open source packages](https://spatie.be/open-source). You can support us by [buying one of our paid products](https://spatie.be/open-source/support-us).
 
@@ -16,40 +16,59 @@ We highly appreciate you sending us a postcard from your hometown, mentioning wh
 
 ## Installation
 
-Requires Go 1.27 or newer. After the first release:
+Requires Go 1.27 or newer and Laravel Go `go.laravel.com v0.1.0`.
 
 ```sh
-go get github.com/{{owner}}/{{repository}}@v0.1.0
+go get github.com/spatie/laravel-permission-go@v0.1.0
 ```
-
-During development, use `go work init . ../{{repository}}` from a neighboring application instead of committing a local `replace` directive.
 
 Install the package explicitly in `bootstrap/app.go`:
 
 ```go
 import (
-    "github.com/{{owner}}/{{repository}}"
+    "github.com/spatie/laravel-permission-go"
     laravel "go.laravel.com"
 )
 
 func Options() laravel.Options {
     return laravel.Options{
-        Packages: []laravel.Package{ {{package_name}}.New() },
+        Packages: []laravel.Package{ permission.New() },
     }
 }
 ```
 
-This package requires Laravel Go `go.laravel.com v0.1.0`.
+Run `go run . migrate` in your application to create the package tables. `go get` alone does not activate the package.
 
 ## Usage
 
 ```go
-message := {{package_name}}.From(r).Message
+registrar := permission.From(ctx)
+role, err := registrar.CreateRole(ctx, "writer", "web")
+if err != nil {
+    return err
+}
+edit, err := registrar.CreatePermission(ctx, "edit articles", "web")
+if err != nil {
+    return err
+}
+if err := registrar.GivePermissionToRole(ctx, permission.FromModel(role), "web", permission.FromModel(edit)); err != nil {
+    return err
+}
+user, err := registrar.User(permission.Subject{Type: "users", ID: "42", Guard: "web"})
+if err != nil {
+    return err
+}
+if err := user.AssignRole(ctx, permission.FromModel(role)); err != nil {
+    return err
+}
+allowed, err := user.HasPermissionTo(ctx, permission.Name("edit articles"))
 ```
 
-`r` is the handler's `*web.Request`. From a job or listener, pass its `context.Context` instead. The service defaults to `Hello from Spatie!`. Set `{{env_prefix}}_MESSAGE` or pass a callback to `New(func(cfg *{{package_name}}.Config) { cfg.Message = "Custom message" })`. Explicit callbacks run after environment defaults. Set `cfg.Service` to supply a service instance instead of creating one from `cfg.Message`.
+Pass the request or job context to every operation. Derive subjects from your authenticated model. A `Subject` does not authenticate anyone. Use `WithTeam(ctx, teamID)` for request-local team scope. `WithModels` replaces the actual ORM types, query scopes and factories used throughout the package.
 
-See the [documentation](https://spatie.be/docs/{{repository}}/v1/introduction).
+Unlike the PHP package, this port reads current database grants instead of caching model relations. There are no global team IDs, PHP traits, automatic Gate registration, Blade directives or Passport integration. Typed Laravel policies and explicit authentication resolvers take their place. See [port differences](docs/upgrading.md) before migrating an application.
+
+See the [documentation](https://spatie.be/docs/laravel-permission-go/v1/introduction).
 
 ## Testing
 
@@ -72,7 +91,7 @@ Please review [our security policy](SECURITY.md) on how to report security vulne
 ## Credits
 
 - [Freek Van der Herten](https://github.com/freekmurze)
-- [All Contributors](https://github.com/{{owner}}/{{repository}}/graphs/contributors)
+- [All Contributors](https://github.com/spatie/laravel-permission-go/graphs/contributors)
 
 ## License
 
