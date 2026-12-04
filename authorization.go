@@ -74,17 +74,32 @@ func (a Authorization[R, P]) middleware(roles, permissions bool, refs []Ref) web
 	})
 }
 
-// Ability composes package grants with Laravel's typed policy API.
-func (r *Registrar[R, P]) Ability[T any](ctx context.Context, subject func(*T) Subject, ref Ref) auth.Ability[T] {
+// Ability composes package grants with go.laravel.com v0.1 typed policies,
+// where auth.Ability receives only the user. Its result converts to that
+// auth.Ability. Use ContextAbility with go.laravel.com v0.2 and later.
+func (r *Registrar[R, P]) Ability[T any](ctx context.Context, subject func(*T) Subject, ref Ref) func(*T) error {
 	return func(model *T) error {
-		u, err := r.User(subject(model))
-		if err != nil {
-			return err
-		}
-		ok, err := u.Can(ctx, ref)
-		if err != nil {
-			return err
-		}
-		return auth.Allow(ok)
+		return r.authorize(ctx, subject(model), ref)
 	}
+}
+
+// ContextAbility composes package grants with go.laravel.com v0.2 typed
+// policies, where auth.Ability receives the request context with the user.
+// Its result converts to that auth.Ability.
+func (r *Registrar[R, P]) ContextAbility[T any](subject func(*T) Subject, ref Ref) func(context.Context, *T) error {
+	return func(ctx context.Context, model *T) error {
+		return r.authorize(ctx, subject(model), ref)
+	}
+}
+
+func (r *Registrar[R, P]) authorize(ctx context.Context, subject Subject, ref Ref) error {
+	u, err := r.User(subject)
+	if err != nil {
+		return err
+	}
+	ok, err := u.Can(ctx, ref)
+	if err != nil {
+		return err
+	}
+	return auth.Allow(ok)
 }

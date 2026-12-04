@@ -173,10 +173,22 @@ func TestMiddlewarePoliciesScopesAndEvents(t *testing.T) {
 			t.Fatal(got)
 		}
 	}
-	ability := r.Ability(ctx, func(a *account) p.Subject { return p.Subject{Type: "accounts", ID: fmt.Sprint(a.ID)} }, p.Name("edit"))
-	check(t, auth.AuthorizeFor(&a, ability))
-	if err := auth.AuthorizeFor(&c, ability); err == nil {
-		t.Fatal("expected denial")
+	subjectOf := func(a *account) p.Subject { return p.Subject{Type: "accounts", ID: fmt.Sprint(a.ID)} }
+	ability := r.Ability(ctx, subjectOf, p.Name("edit"))
+	contextAbility := r.ContextAbility(subjectOf, p.Name("edit"))
+	check(t, ability(&a))
+	check(t, contextAbility(ctx, &a))
+	var denial *auth.Denial
+	if err := ability(&c); !errors.As(err, &denial) {
+		t.Fatalf("expected denial, got %v", err)
+	}
+	if err := contextAbility(ctx, &c); !errors.As(err, &denial) {
+		t.Fatalf("expected denial, got %v", err)
+	}
+	canceled, cancel := context.WithCancel(ctx)
+	cancel()
+	if err := contextAbility(canceled, &a); !errors.Is(err, context.Canceled) {
+		t.Fatalf("ability must use the call context: %v", err)
 	}
 	check(t, r.SyncRoleModels(ctx, p.FromModel(role), "", "accounts", fmt.Sprint(c.ID)))
 	q := must(r.ScopeRole(ctx, model.Query[account](), "accounts", "id", "", false, p.FromModel(role)))
