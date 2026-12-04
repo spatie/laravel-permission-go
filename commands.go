@@ -94,7 +94,7 @@ func (c *showCommand[R, P]) Run(ctx context.Context, out *console.Console) error
 	r := c.registrar
 	ctx = WithTeam(ctx, c.team)
 	n := r.config.Columns
-	roles, err := r.models.Roles().Where(n.Guard, "=", r.guard(c.guard)).WhereIn(n.Team, []string{"", r.team(ctx)}).OrderBy(n.Name).Get(ctx)
+	roles, err := r.visibleRoles(ctx, r.models.Roles().Where(n.Guard, "=", r.guard(c.guard))).OrderBy(n.Name).Get(ctx)
 	if err != nil {
 		return err
 	}

@@ -24,7 +24,7 @@ func (r *Registrar[R, P]) AssignedToPermission(ctx context.Context, ref Ref, gua
 	return r.assigned(ctx, r.config.Tables.ModelPermissions, r.config.Columns.PermissionID, p.GrantID(), p.GrantGuard(), modelType)
 }
 func (r *Registrar[R, P]) assigned(ctx context.Context, table, key string, id any, guard, modelType string) ([]Subject, error) {
-	ids, err := r.modelAssignments(ctx, table, modelType, guard).Where(key, "=", id).OrderBy(r.config.Columns.ModelID).Pluck[string](ctx, r.config.Columns.ModelID)
+	ids, err := r.pivot(ctx, table, modelType, guard).Where(key, "=", id).OrderBy(r.config.Columns.ModelID).Pluck[string](ctx, r.config.Columns.ModelID)
 	if err != nil {
 		return nil, err
 	}

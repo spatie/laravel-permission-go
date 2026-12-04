@@ -1,0 +1,128 @@
+[
+    {
+        "team": "1",
+        "user": "1",
+        "roles": [
+            "admin"
+        ],
+        "permissions": [
+            "delete:article",
+            "update:article",
+            "view:article",
+            "view_any:article"
+        ],
+        "checks": {
+            "view_any:article": true,
+            "view:article": true,
+            "update:article": true,
+            "delete:article": true,
+            "publish:article": false
+        }
+    },
+    {
+        "team": "1",
+        "user": "2",
+        "roles": [
+            "editor"
+        ],
+        "permissions": [
+            "update:article",
+            "view:article",
+            "view_any:article"
+        ],
+        "checks": {
+            "view_any:article": true,
+            "view:article": true,
+            "update:article": true,
+            "delete:article": false,
+            "publish:article": false
+        }
+    },
+    {
+        "team": "1",
+        "user": "3",
+        "roles": [],
+        "permissions": [],
+        "checks": {
+            "view_any:article": false,
+            "view:article": false,
+            "update:article": false,
+            "delete:article": false,
+            "publish:article": false
+        }
+    },
+    {
+        "team": "1",
+        "user": "4",
+        "roles": [],
+        "permissions": [],
+        "checks": {
+            "view_any:article": false,
+            "view:article": false,
+            "update:article": false,
+            "delete:article": false,
+            "publish:article": false
+        }
+    },
+    {
+        "team": "2",
+        "user": "1",
+        "roles": [],
+        "permissions": [],
+        "checks": {
+            "view_any:article": false,
+            "view:article": false,
+            "update:article": false,
+            "delete:article": false,
+            "publish:article": false
+        }
+    },
+    {
+        "team": "2",
+        "user": "2",
+        "roles": [
+            "admin"
+        ],
+        "permissions": [
+            "delete:article",
+            "update:article",
+            "view:article",
+            "view_any:article"
+        ],
+        "checks": {
+            "view_any:article": true,
+            "view:article": true,
+            "update:article": true,
+            "delete:article": true,
+            "publish:article": false
+        }
+    },
+    {
+        "team": "2",
+        "user": "3",
+        "roles": [],
+        "permissions": [
+            "view:article"
+        ],
+        "checks": {
+            "view_any:article": false,
+            "view:article": true,
+            "update:article": false,
+            "delete:article": false,
+            "publish:article": false
+        }
+    },
+    {
+        "team": "2",
+        "user": "4",
+        "roles": [],
+        "permissions": [],
+        "checks": {
+            "view_any:article": false,
+            "view:article": false,
+            "update:article": false,
+            "delete:article": false,
+            "publish:article": false
+        }
+    }
+]

@@ -43,13 +43,19 @@ const (
 )
 
 func (u *User[R, P]) assignments(ctx context.Context, table string) *db.Query {
-	c := u.registrar.config.Columns
-	return db.Table(table).Where("model_type", "=", u.subject.Type).Where(c.ModelID, "=", u.subject.ID).
-		Where(c.Guard, "=", u.subject.Guard).Where(c.Team, "=", u.registrar.team(ctx))
+	r := u.registrar
+	return r.pivot(ctx, table, u.subject.Type, u.subject.Guard).Where(r.config.Columns.ModelID, "=", u.subject.ID)
 }
 func (u *User[R, P]) values(ctx context.Context) db.Values {
-	c := u.registrar.config.Columns
-	return db.Values{"model_type": u.subject.Type, c.ModelID: u.subject.ID, c.Guard: u.subject.Guard, c.Team: u.registrar.team(ctx)}
+	r, c := u.registrar, u.registrar.config.Columns
+	values := db.Values{"model_type": u.subject.Type, c.ModelID: u.subject.ID}
+	if !r.config.phpTables {
+		values[c.Guard] = u.subject.Guard
+	}
+	if r.pivotTeams() {
+		values[c.Team] = r.teamValue(ctx)
+	}
+	return values
 }
 func (u *User[R, P]) AssignRole(ctx context.Context, refs ...Ref) error {
 	return u.changeRoles(ctx, attach, refs)

@@ -27,8 +27,17 @@ type Config struct {
 	// TeamResolver derives a trusted team from a context, never a process global.
 	TeamResolver func(context.Context) string
 	// Migrate replaces the built-in schema, including custom model columns/keys.
-	Migrate func(context.Context) error
+	Migrate   func(context.Context) error
+	phpTables bool
 }
+
+// PHPTables configures the package for the tables that spatie/laravel-permission
+// creates in PHP, so a Go application can share them with a PHP application.
+// The model pivots have no guard column, and team columns exist only with
+// teams on, where a global role has a NULL team. Use it with PHPModels:
+//
+//	permission.WithModels(permission.PHPModels(), permission.PHPTables)
+func PHPTables(c *Config) { c.phpTables = true }
 
 func defaults() Config {
 	return Config{DefaultGuard: "web", Tables: Tables{"roles", "permissions", "model_has_roles", "model_has_permissions", "role_has_permissions"},
@@ -65,6 +74,9 @@ func (p *Package[R, P]) Register(app *laravel.Registrar) error {
 	}
 	if p.models.Roles == nil || p.models.Permissions == nil || p.models.CreateRole == nil || p.models.CreatePermission == nil || c.DefaultGuard == "" || c.Matcher == nil || c.TeamResolver == nil {
 		return fmt.Errorf("%w: models, factories, guard, matcher and team resolver are required", ErrInvalid)
+	}
+	if _, isRole := any(*new(R)).(Role); isRole && c.phpTables {
+		return fmt.Errorf("%w: PHP tables need role models without a team column, such as PHPModels", ErrInvalid)
 	}
 	for _, name := range []string{c.Tables.Roles, c.Tables.Permissions, c.Tables.ModelRoles, c.Tables.ModelPermissions, c.Tables.RolePermissions, c.Columns.Key, c.Columns.Name, c.Columns.Guard, c.Columns.Team, c.Columns.ModelID, c.Columns.RoleID, c.Columns.PermissionID} {
 		if !identifier(name) {
@@ -142,7 +154,7 @@ func (r *Registrar[R, P]) FindPermission(ctx context.Context, ref Ref, guard str
 }
 func (r *Registrar[R, P]) FindRole(ctx context.Context, ref Ref, guard string) (R, error) {
 	c := r.config.Columns
-	q := r.models.Roles().WhereIn(c.Team, []string{"", r.team(ctx)}).OrderBy(c.Key)
+	q := r.visibleRoles(ctx, r.models.Roles()).OrderBy(c.Key)
 	return find(ctx, q, ref, r.guard(guard), c)
 }
 func (r *Registrar[R, P]) CreatePermission(ctx context.Context, name, guard string) (P, error) {
@@ -183,7 +195,7 @@ func (r *Registrar[R, P]) createRole(ctx context.Context, name, guard, team stri
 		return zero, ErrInvalid
 	}
 	c := r.config.Columns
-	if _, err := find(ctx, r.models.Roles().Where(c.Team, "=", team), Name(name), guard, c); err == nil {
+	if _, err := find(ctx, r.rolesInTeam(r.models.Roles(), team), Name(name), guard, c); err == nil {
 		return zero, ErrAlreadyExists
 	} else if !errors.Is(err, ErrNotFound) {
 		return zero, err

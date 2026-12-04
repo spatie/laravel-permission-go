@@ -12,7 +12,7 @@ import (
 func (u *User[R, P]) Roles(ctx context.Context) ([]R, error) {
 	r, c := u.registrar, u.registrar.config.Columns
 	ids := u.assignments(ctx, r.config.Tables.ModelRoles).Select(c.RoleID)
-	return r.models.Roles().Where(c.Guard, "=", u.subject.Guard).WhereIn(c.Team, []string{"", r.team(ctx)}).WhereIn(c.Key, ids).OrderBy(c.Key).Get(ctx)
+	return r.visibleRoles(ctx, r.models.Roles().Where(c.Guard, "=", u.subject.Guard)).WhereIn(c.Key, ids).OrderBy(c.Key).Get(ctx)
 }
 func (u *User[R, P]) DirectPermissions(ctx context.Context) ([]P, error) {
 	r, c := u.registrar, u.registrar.config.Columns

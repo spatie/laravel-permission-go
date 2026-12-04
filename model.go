@@ -88,12 +88,9 @@ func (r *Registrar[R, P]) For[M any](subject *M, guard ...string) (*User[R, P], 
 // WithQuery rather than loading an unscoped roles relationship.
 func (u *User[R, P]) RoleScope(ctx context.Context) func(*model.Builder[R]) *model.Builder[R] {
 	r, c := u.registrar, u.registrar.config.Columns
-	visible := r.models.Roles().Where(c.Guard, "=", u.subject.Guard).
-		WhereIn(c.Team, []string{"", r.team(ctx)}).Select(c.Key)
+	visible := r.visibleRoles(ctx, r.models.Roles().Where(c.Guard, "=", u.subject.Guard)).Select(c.Key)
 	return func(q *model.Builder[R]) *model.Builder[R] {
-		return q.WhereIn(c.Key, visible).
-			Where(r.config.Tables.ModelRoles+"."+c.Guard, "=", u.subject.Guard).
-			Where(r.config.Tables.ModelRoles+"."+c.Team, "=", r.team(ctx))
+		return r.onPivot(ctx, q.WhereIn(c.Key, visible), r.config.Tables.ModelRoles, u.subject.Guard)
 	}
 }
 
@@ -103,8 +100,6 @@ func (u *User[R, P]) DirectPermissionScope(ctx context.Context) func(*model.Buil
 	r, c := u.registrar, u.registrar.config.Columns
 	visible := r.models.Permissions().Where(c.Guard, "=", u.subject.Guard).Select(c.Key)
 	return func(q *model.Builder[P]) *model.Builder[P] {
-		return q.WhereIn(c.Key, visible).
-			Where(r.config.Tables.ModelPermissions+"."+c.Guard, "=", u.subject.Guard).
-			Where(r.config.Tables.ModelPermissions+"."+c.Team, "=", r.team(ctx))
+		return r.onPivot(ctx, q.WhereIn(c.Key, visible), r.config.Tables.ModelPermissions, u.subject.Guard)
 	}
 }
