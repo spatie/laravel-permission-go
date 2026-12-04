@@ -27,7 +27,8 @@ type Config struct {
 	// TeamResolver derives a trusted team from a context, never a process global.
 	TeamResolver func(context.Context) string
 	// Migrate replaces the built-in schema, including custom model columns/keys.
-	Migrate func(context.Context) error
+	Migrate     func(context.Context) error
+	forgetCache func(context.Context) error
 }
 
 func defaults() Config {
@@ -165,7 +166,10 @@ func (r *Registrar[R, P]) CreatePermission(ctx context.Context, name, guard stri
 	if db.IsUniqueViolation(err) {
 		return zero, ErrAlreadyExists
 	}
-	return p, err
+	if err != nil {
+		return zero, err
+	}
+	return p, r.forgetCachedPermissions(ctx)
 }
 
 // CreateRole uses the current team. CreateGlobalRole creates a role assignable in
@@ -192,7 +196,10 @@ func (r *Registrar[R, P]) createRole(ctx context.Context, name, guard, team stri
 	if db.IsUniqueViolation(err) {
 		return zero, ErrAlreadyExists
 	}
-	return role, err
+	if err != nil {
+		return zero, err
+	}
+	return role, r.forgetCachedPermissions(ctx)
 }
 func (r *Registrar[R, P]) FindOrCreatePermission(ctx context.Context, name, guard string) (P, error) {
 	p, err := r.FindPermission(ctx, Name(name), guard)

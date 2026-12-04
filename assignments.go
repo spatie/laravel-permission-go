@@ -82,7 +82,7 @@ func (u *User[R, P]) changeRoles(ctx context.Context, how change, refs []Ref) er
 			ids = append(ids, role.GrantID())
 		}
 		added, removed, err := changePivot(ctx, u.assignments(ctx, r.config.Tables.ModelRoles), u.values(ctx), r.config.Columns.RoleID, ids, how)
-		if err != nil || !r.config.Events {
+		if err = r.changed(ctx, added, removed, err); err != nil || !r.config.Events {
 			return err
 		}
 		if len(removed) > 0 {
@@ -108,7 +108,7 @@ func (u *User[R, P]) changePermissions(ctx context.Context, how change, refs []R
 			ids = append(ids, p.GrantID())
 		}
 		added, removed, err := changePivot(ctx, u.assignments(ctx, r.config.Tables.ModelPermissions), u.values(ctx), r.config.Columns.PermissionID, ids, how)
-		if err != nil || !r.config.Events {
+		if err = r.changed(ctx, added, removed, err); err != nil || !r.config.Events {
 			return err
 		}
 		if len(removed) > 0 {
@@ -192,7 +192,7 @@ func (r *Registrar[R, P]) changeRolePermissions(ctx context.Context, ref Ref, gu
 		c := r.config.Columns
 		q := db.Table(r.config.Tables.RolePermissions).Where(c.RoleID, "=", role.GrantID())
 		added, removed, err := changePivot(ctx, q, db.Values{c.RoleID: role.GrantID()}, c.PermissionID, ids, how)
-		if err != nil || !r.config.Events {
+		if err = r.changed(ctx, added, removed, err); err != nil || !r.config.Events {
 			return err
 		}
 		if len(removed) > 0 {
@@ -212,14 +212,25 @@ func (r *Registrar[R, P]) DeleteRole(ctx context.Context, ref Ref, guard string)
 	if err != nil {
 		return err
 	}
-	_, err = r.models.Roles().Where(r.config.Columns.Key, "=", role.GrantID()).Delete(ctx)
-	return err
+	if _, err = r.models.Roles().Where(r.config.Columns.Key, "=", role.GrantID()).Delete(ctx); err != nil {
+		return err
+	}
+	return r.forgetCachedPermissions(ctx)
 }
 func (r *Registrar[R, P]) DeletePermission(ctx context.Context, ref Ref, guard string) error {
 	p, err := r.FindPermission(ctx, ref, guard)
 	if err != nil {
 		return err
 	}
-	_, err = r.models.Permissions().Where(r.config.Columns.Key, "=", p.GrantID()).Delete(ctx)
-	return err
+	if _, err = r.models.Permissions().Where(r.config.Columns.Key, "=", p.GrantID()).Delete(ctx); err != nil {
+		return err
+	}
+	return r.forgetCachedPermissions(ctx)
+}
+
+func (r *Registrar[R, P]) changed(ctx context.Context, added, removed []string, err error) error {
+	if err != nil || len(added)+len(removed) == 0 {
+		return err
+	}
+	return r.forgetCachedPermissions(ctx)
 }
