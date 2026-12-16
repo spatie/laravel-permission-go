@@ -84,8 +84,8 @@ func (r *Registrar[R, P]) For[M any](subject *M, guard ...string) (*User[R, P], 
 }
 
 // RoleScope constrains a native roles relationship to the subject's guard,
-// current team and configured custom model scopes. Use it with LoadQuery or
-// WithQuery rather than loading an unscoped roles relationship.
+// current team and configured custom model scopes. Use it with LoadWhere or
+// WithWhere rather than loading an unscoped roles relationship.
 func (u *User[R, P]) RoleScope(ctx context.Context) func(*model.Builder[R]) *model.Builder[R] {
 	r, c := u.registrar, u.registrar.config.Columns
 	visible := r.visibleRoles(ctx, r.models.Roles().Where(c.Guard, "=", u.subject.Guard)).Select(c.Key)

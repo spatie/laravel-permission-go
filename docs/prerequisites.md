@@ -5,7 +5,7 @@ weight: 3
 
 ## Laravel version compatibility
 
-This package requires Go 1.27 and `go.laravel.com v0.2.0` or newer. It is a Laravel Go package, not a binding to PHP Laravel or Goravel.
+This package requires Go 1.27 and `go.laravel.com v0.4.0` or newer. It is a Laravel Go package, not a binding to PHP Laravel or Goravel.
 
 ## User models
 

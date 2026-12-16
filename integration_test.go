@@ -93,8 +93,8 @@ func TestModelGrantsAndRelationshipsKeepTeamAndGuardScope(t *testing.T) {
 	check(t, grants.GivePermissionTo(b, p.FromModel(edit)))
 	api := must(p.For(base, &user, "api"))
 	check(t, api.GivePermissionTo(a, p.FromModel(apiEdit)))
-	check(t, model.LoadQuery(a, &user, "roles", grants.RoleScope(a)))
-	check(t, model.LoadQuery(a, &user, "permissions", grants.DirectPermissionScope(a)))
+	check(t, model.LoadWhere(a, &user, "roles", grants.RoleScope(a)))
+	check(t, model.LoadWhere(a, &user, "permissions", grants.DirectPermissionScope(a)))
 	if len(user.Roles) != 1 || user.Roles[0].ID != role.ID {
 		t.Fatalf("roles crossed teams or duplicated: %+v", user.Roles)
 	}
@@ -108,7 +108,7 @@ func TestModelGrantsAndRelationshipsKeepTeamAndGuardScope(t *testing.T) {
 	second := account{ID: 77, Email: "second@example.com"}
 	check(t, must(p.For(base, &second)).AssignRole(b, p.FromModel(other)))
 	users := []account{user, second}
-	check(t, model.LoadManyQuery(b, users, "roles", grants.RoleScope(b)))
+	check(t, model.LoadManyWhere(b, users, "roles", grants.RoleScope(b)))
 	if len(users[0].Roles) != 2 || len(users[1].Roles) != 1 || users[1].Roles[0].ID != other.ID {
 		t.Fatalf("eager loading lost per-model assignments: %+v", users)
 	}
@@ -340,8 +340,8 @@ func TestCustomModelsArePersistedQueriedAndReturned(t *testing.T) {
 	u := must(r.For(&account))
 	check(t, u.AssignRole(ctx, p.FromModel(role)))
 	check(t, u.GivePermissionTo(ctx, p.FromModel(grant)))
-	check(t, model.LoadQuery(ctx, &account, "roles", u.RoleScope(ctx)))
-	check(t, model.LoadQuery(ctx, &account, "permissions", u.DirectPermissionScope(ctx)))
+	check(t, model.LoadWhere(ctx, &account, "roles", u.RoleScope(ctx)))
+	check(t, model.LoadWhere(ctx, &account, "permissions", u.DirectPermissionScope(ctx)))
 	if len(account.Roles) != 1 || account.Roles[0].Marker != "factory" || len(account.Permissions) != 1 {
 		t.Fatalf("custom relationships: %+v", account)
 	}
@@ -353,7 +353,7 @@ func TestCustomModelsArePersistedQueriedAndReturned(t *testing.T) {
 	}
 	_, err := model.Query[customPermission]().Where("id", "=", grant.ID).Update(ctx, db.Values{"marker": "hidden"})
 	check(t, err)
-	check(t, model.LoadQuery(ctx, &account, "permissions", u.DirectPermissionScope(ctx)))
+	check(t, model.LoadWhere(ctx, &account, "permissions", u.DirectPermissionScope(ctx)))
 	if len(account.Permissions) != 0 {
 		t.Fatalf("custom visibility scope ignored: %+v", account.Permissions)
 	}

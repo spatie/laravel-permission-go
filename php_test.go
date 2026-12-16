@@ -245,7 +245,7 @@ func TestPHPTablesRelationshipScopesAndConfiguration(t *testing.T) {
 			}
 			for team, want := range roles {
 				ctx := p.WithTeam(ctx, team)
-				check(t, model.LoadQuery(ctx, &user, "roles", u.RoleScope(ctx)))
+				check(t, model.LoadWhere(ctx, &user, "roles", u.RoleScope(ctx)))
 				if len(user.Roles) != 1 || user.Roles[0].Name != want {
 					t.Fatalf("team %s roles: %+v", team, user.Roles)
 				}

@@ -96,10 +96,10 @@ func loadGrants(ctx context.Context, user *User) error {
 	if err != nil {
 		return err
 	}
-	if err := model.LoadQuery(ctx, user, "roles", grants.RoleScope(ctx)); err != nil {
+	if err := model.LoadWhere(ctx, user, "roles", grants.RoleScope(ctx)); err != nil {
 		return err
 	}
-	return model.LoadQuery(ctx, user, "permissions", grants.DirectPermissionScope(ctx))
+	return model.LoadWhere(ctx, user, "permissions", grants.DirectPermissionScope(ctx))
 }
 ```
 
