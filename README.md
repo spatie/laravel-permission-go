@@ -16,10 +16,10 @@ We highly appreciate you sending us a postcard from your hometown, mentioning wh
 
 ## Installation
 
-Requires Go 1.27 or newer and Laravel Go `go.laravel.com v0.4.0` or newer.
+Requires Go 1.27 or newer and Laravel Go `go.laravel.com v0.5.0` or newer.
 
 ```sh
-go get github.com/spatie/laravel-permission-go@v0.1.5
+go get github.com/spatie/laravel-permission-go@v0.1.6
 ```
 
 Install the package explicitly in `bootstrap/app.go`:

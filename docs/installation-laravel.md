@@ -6,7 +6,7 @@ weight: 4
 Install the package with Go modules:
 
 ```sh
-go get github.com/spatie/laravel-permission-go@v0.1.5
+go get github.com/spatie/laravel-permission-go@v0.1.6
 ```
 
 Add the package to your application's `bootstrap/app.go`:
