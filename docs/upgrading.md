@@ -3,6 +3,10 @@ title: Upgrading
 weight: 6
 ---
 
+## Upgrading to v0.1.7
+
+This release requires Laravel Go v0.7.0. Apply the [v0.6 and v0.7 migration steps](https://github.com/laravel/go-framework/blob/v0.7.0/docs/upgrade.md) in order. Check inferred names on your application models and resource routes, optional command and job methods, and decimal comparisons. The built-in role and permission models explicitly name their tables. No Permission database migration is needed.
+
 ## Upgrading to v0.1.3
 
 This version requires Laravel Go v0.2.0 or newer. Remove the context argument when creating `registrar.Ability`. Pass the current context to `auth.AuthorizeFor(ctx, user, ability)` or invoke the ability as `ability(ctx, user)`. Permission checks now use the invocation context rather than capturing one when the ability is created.
